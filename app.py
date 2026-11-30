@@ -203,7 +203,12 @@ with st.sidebar:
 
     st.markdown("")
     st.write("**Mulai Dari:**")
-    st.date_input("Tanggal Mulai", key="start_d")
+    st.date_input(
+        "Tanggal Mulai", 
+        key="start_d", 
+        min_value=datetime.date(1990, 1, 1), 
+        max_value=datetime.date(2100, 12, 31)
+    )
     st.time_input("Jam Mulai", key="start_t")
     
     col_oldest, col_today_start = st.columns(2)
@@ -212,11 +217,16 @@ with st.sidebar:
 
     st.markdown("")
     st.write("**Sampai Dengan:**")
-    st.date_input("Tanggal Selesai", key="end_d")
+    st.date_input(
+        "Tanggal Selesai", 
+        key="end_d", 
+        min_value=datetime.date(1990, 1, 1), 
+        max_value=datetime.date(2100, 12, 31)
+    )
     col_t2, col_b2 = st.columns([2, 1])
     with col_t2: st.time_input("Jam Selesai", key="end_t")
     with col_b2: st.button("📅 Hari Ini", on_click=set_end_to_today, key="btn_end_today")
-
+    
 # ==========================================
 # 4. TERAPKAN FILTER KE DATAFRAME
 # ==========================================
