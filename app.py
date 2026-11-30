@@ -195,7 +195,6 @@ with st.sidebar:
     
     f_title = st.text_input("Cari Judul Tabel", placeholder="Ketik kata... misal: penduduk")
     
-    # FILTER BARU: Tahun Awal & Tahun Akhir sebagai Text Input
     f_oldest = st.text_input("Cari Tahun Awal (oldest_period)", placeholder="Ketik tahun... misal: 2010")
     f_latest = st.text_input("Cari Tahun Akhir (latest_period)", placeholder="Ketik tahun... misal: 2024")
     
@@ -230,11 +229,9 @@ if f_subject: df_tampil = df_tampil[df_tampil['subject'].isin(f_subject)]
 if f_subcat: df_tampil = df_tampil[df_tampil['subcat_name'].isin(f_subcat)]
 if f_tbl: df_tampil = df_tampil[df_tampil['tablesource'].isin(f_tbl)]
 
-# TERAPKAN LOGIKA FILTER TEKS
 if f_title:
     df_tampil = df_tampil[df_tampil['title'].str.contains(f_title, case=False, na=False)]
 
-# Fungsi str.contains digunakan agar angka yang diketik bisa langsung memfilter
 if f_oldest: 
     df_tampil = df_tampil[df_tampil['oldest_period'].astype(str).str.contains(f_oldest, case=False, na=False)]
 if f_latest: 
@@ -246,7 +243,7 @@ df_tampil = df_tampil.dropna(subset=['last_update'])
 df_tampil = df_tampil[(df_tampil['last_update'] >= start_dt) & (df_tampil['last_update'] <= end_dt)]
 
 # ==========================================
-# 5. ANTARMUKA UTAMA & PENGATURAN KOLOM
+# 5. ANTARMUKA UTAMA & TABEL REKAPITULASI
 # ==========================================
 st.title("📊 Monitoring Tabel se-Kalimantan Barat")
 
@@ -257,6 +254,9 @@ with col_btn:
 with col_metric:
     st.write(f"<h4 style='margin-top:5px; color:#4a4a4a;'>Total Tabel Ditemukan: {len(df_tampil)} baris</h4>", unsafe_allow_html=True)
 
+# ==========================================
+# 6. PENGATURAN & RENDER TABEL UTAMA
+# ==========================================
 urutan_kolom = ['kode_wilayah', 'title', 'Link', 'oldest_period', 'latest_period', 'last_update', 'tablesource']
 sisa_kolom = [col for col in df.columns if col not in urutan_kolom]
 semua_kolom = urutan_kolom + sisa_kolom
@@ -271,9 +271,6 @@ if kolom_dipilih:
 else:
     df_tampil_final = pd.DataFrame()
 
-# ==========================================
-# 6. RENDER TABEL UTAMA
-# ==========================================
 st.dataframe(
     df_tampil_final,
     column_config={
@@ -292,3 +289,36 @@ st.dataframe(
     width="stretch",
     hide_index=True
 )
+
+# --- BAGIAN BARU: TABEL REKAPITULASI PER WILAYAH ---
+st.markdown("---")
+with st.expander("📈 Rekapitulasi Jumlah Tabel per Wilayah", expanded=True):
+    if not df_tampil.empty:
+        # Pastikan tipe data tablesource seragam sebagai string agar crosstab tidak meleset
+        ts_series = df_tampil['tablesource'].astype(str).str.replace(r'\.0$', '', regex=True)
+        
+        rekap = pd.crosstab(df_tampil['kode_wilayah'], ts_series)
+        
+        # Pastikan kolom '1', '2', dan '3' selalu ada meskipun nilainya 0
+        for col in ['1', '2', '3']:
+            if col not in rekap.columns:
+                rekap[col] = 0
+                
+        # Urutkan kolom menjadi 1, 2, 3 dan tambahkan kolom Total per wilayah
+        rekap = rekap[['1', '2', '3']]
+        rekap['Total'] = rekap.sum(axis=1)
+        
+        # Tambahkan baris Total Keseluruhan di bagian paling bawah
+        rekap.loc['Total'] = rekap.sum()
+        
+        # Rapikan index dan penamaan kolom
+        rekap = rekap.reset_index().rename(columns={
+            'kode_wilayah': 'Kode Wilayah',
+            '1': 'Source 1 (Statis)',
+            '2': 'Source 2 (Dinamis)',
+            '3': 'Source 3 (SIMDASI)'
+        })
+        
+        st.dataframe(rekap, width="stretch", hide_index=True)
+    else:
+        st.info("Tidak ada data yang cocok dengan filter aktif untuk direkapitulasi.")
